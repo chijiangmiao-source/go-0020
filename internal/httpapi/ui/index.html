@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>古籍脱酸舱联锁台</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">ARCHIVE CONSERVATION · LIVE CONTROL</p>
+        <h1>古籍脱酸舱联锁台</h1>
+        <p>创建批次、提交真实传感器窗口，并从持久事件读取工艺结果。</p>
+      </header>
+
+      <section class="status" aria-live="polite">
+        <div><span>当前批次</span><strong id="batch-id">尚未创建</strong></div>
+        <div><span>工艺阶段</span><strong id="stage">—</strong></div>
+        <div><span>批次版本</span><strong id="batch-version">—</strong></div>
+        <button id="refresh" type="button">刷新状态</button>
+      </section>
+
+      <div class="grid">
+        <section class="panel">
+          <h2>1. 批次建档</h2>
+          <form id="batch-form">
+            <label>资料类别<input name="material_category" value="线装古籍" required /></label>
+            <label>装载册数<input name="load_count" type="number" min="1" value="24" required /></label>
+            <button>创建并冻结版本</button>
+          </form>
+        </section>
+
+        <section class="panel">
+          <h2>2. 采样窗口</h2>
+          <form id="sample-form">
+            <label>来源
+              <select name="source">
+                <option value="pressure">舱压 Pa</option>
+                <option value="temperature">温度 mC</option>
+                <option value="humidity">湿度 mPercent</option>
+                <option value="concentration">药剂浓度 ppm</option>
+                <option value="pump">循环泵 0/1</option>
+              </select>
+            </label>
+            <label>整数读数<input name="raw_value" type="number" value="0" required /></label>
+            <label>来源序号<input name="sequence" type="number" min="1" value="1" required /></label>
+            <label>窗口号<input name="window" type="number" min="1" value="1" required /></label>
+            <label>期望窗口版本<input name="expected_version" type="number" min="0" value="0" required /></label>
+            <button>提交实时样本</button>
+          </form>
+        </section>
+
+        <section class="panel">
+          <h2>3. 工艺动作</h2>
+          <div class="actions">
+            <button id="advance" type="button">按证据推进</button>
+            <button id="resume" type="button" class="secondary">确认并恢复</button>
+          </div>
+          <form id="retest-form">
+            <label>取样点<input name="point" value="书口-A" required /></label>
+            <label>表面 pH（mPH）<input name="value" type="number" value="7500" required /></label>
+            <button>录入复测</button>
+          </form>
+          <button id="release" type="button" class="release">签发放行凭证</button>
+        </section>
+
+        <section class="panel console-panel">
+          <div class="panel-title"><h2>联锁原因与事件</h2><button id="events" type="button" class="secondary">续读事件</button></div>
+          <pre id="console">等待操作…</pre>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
