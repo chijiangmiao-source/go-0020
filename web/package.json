@@ -1,0 +1,13 @@
+{
+  "name": "archive-deacidification-chamber-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@10.9.2",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "engines": {
+    "node": ">=22.14.0"
+  }
+}
