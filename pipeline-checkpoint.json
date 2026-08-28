@@ -1,0 +1,607 @@
+{
+  "schema": "go-task-monitor/pipeline-checkpoint",
+  "version": 1,
+  "publishedAt": "2026-08-28T03:26:41.375Z",
+  "jobId": "pipeline-20260827081428-5d76aa94",
+  "repository": "https://github.com/chijiangmiao-source/go-0020",
+  "cloneUrl": "https://github.com/chijiangmiao-source/go-0020.git",
+  "checkpointBranch": "pipeline-checkpoint",
+  "taskType": "bugfix",
+  "workflowVersion": 3,
+  "workflowPolicyVersion": 4,
+  "bugfixRepairPolicyVersion": 1,
+  "verificationPolicyVersion": 5,
+  "verificationCoveragePolicyVersion": 0,
+  "submissionPlatformPolicyVersion": 1,
+  "projectQualityPolicyVersion": 3,
+  "projectPackagePolicyVersion": 3,
+  "request": {
+    "bugCount": 10,
+    "bugPolicyVersion": 4,
+    "frontendRequired": true,
+    "maxTrajectoryAttempts": 3,
+    "projectBrief": "面向载人潜水器失去推进或超深滞留时的一次性应急压载释放流程：系统并发接收双路深度计、舱压、姿态、推进状态及艇员授权信号，按采样纪元校验新鲜度、传感器一致性和安全联锁条件；满足规程规定的独立证据门槛后锁定判定快照，经历待命、预备、已武装、已触发、已确认或安全抑制状态，生成仅能消费一次且带完整摘要的释放许可，并根据执行器回执确认最终结果。核心组件不超过 6 个：规程与传感器模型、联锁状态机、采样纪元仓、证据门槛判定器、一次性许可存储、协议服务接口。验收标准不超过 8 条：规程、传感器标定版本和判定阈值均显式版本化；并发样本以来源序号、采样纪元、幂等键和乐观版本控制处理重复与竞争；深度与压力计算使用整数定标量及明确边界规则；所有超时、冷却期和回执期限由可注入时钟驱动；过期样本、冗余读数分歧、授权缺失、状态越迁、重复触发及存储冲突返回稳定可断言错误；判定快照锁定后迟到样本不得改变许可摘要；进程重启后不得再次消费许可或产生相互冲突的触发结果；公开测试使用固定传感器序列、伪时钟、临时数据库、并发屏障和故障注入器确定复现正常释放、联锁抑制与回执超时。项目需实现可编译运行的 Go 后端，生产 Go 代码不少于 2000 行、目标约 2500 行并控制在 2000—3000 行附近，至少 20 个生产 Go 文件，并可从同一初始 main 划分 10 个独立 Bug 分支。",
+    "projectDomain": "aerospace-marine",
+    "projectTier": "standard",
+    "repository": "https://github.com/chijiangmiao-source/go-0020",
+    "repositoryName": "go-0020",
+    "repositoryOwner": "chijiangmiao-source",
+    "taskType": "bugfix",
+    "cloneUrl": "https://github.com/chijiangmiao-source/go-0020.git"
+  },
+  "project": {
+    "project_slug": "archive-deacidification-chamber",
+    "title": "古籍脱酸舱工艺联锁与批次放行服务",
+    "overview": "建设面向纸质古籍批量脱酸作业的工艺控制服务。Go 后端接收舱压、温度、湿度、药剂浓度和循环泵状态，按采样窗口形成持久化证据，驱动预检、置换、浸润、循环、排空、复测和已放行状态。每次阶段推进均锁定不可变证据快照；异常会进入暂停或隔离，恢复后须从规定检查点继续。复测合格且满足稳定时长方可签发一次性批次放行凭证。进程重启后恢复批次、计时基准、阶段快照和未完成动作。项目包含连接真实 HTTP 接口的操作页面，用于提交样本、发起阶段推进并查看联锁原因。生产 Go 代码不少于 20 个文件，分布于至少 4 个有意义的包，有效生产代码控制在 2000—3000 行、目标约 2500 行；前端采用固定依赖和提交的锁文件，并支持 amd64、arm64 Docker 构建。",
+    "project_summary": "基于 Go 实现的古籍脱酸舱工艺联锁 Web 项目，一款后端服务，归集舱内证据、控制工艺阶段并依据复测结果判定批次放行。",
+    "project_tier": "standard",
+    "project_type": "web",
+    "frontend_required": true,
+    "components": [
+      "配方与量值模型：定义版本化阶段阈值、整数单位、标定换算、稳定时长和确定性领域错误。",
+      "采样窗口仓：以 SQLite 事务保存批次、设备样本、窗口完整度、来源序号、幂等结果和持久事件。",
+      "工艺状态机：实现各工艺阶段、暂停、隔离和放行迁移，检查允许路径并持久化版本与原因。",
+      "证据判定器：使用可注入时钟验证新鲜度、连续稳定性及多传感器联锁，生成规范化不可变快照与摘要。",
+      "复测与放行存储：校验取样点独立性及复测范围，事务化签发和消费唯一放行凭证。",
+      "HTTP 与前端接口：提供 JSON API、事件续读和真实操作页面，完成输入校验、错误映射及后端状态驱动的交互。"
+    ],
+    "component_traceability": [
+      "配方与量值模型 → 版本冻结、标定、边界和溢出；由端点量值与标定换算场景覆盖。",
+      "采样窗口仓 → 序号、幂等、聚合版本和恢复；由重放、并发补窗及事务重启场景覆盖。",
+      "工艺状态机 → 阶段顺序、暂停、恢复和隔离；由连续稳定与严重越界场景覆盖。",
+      "证据判定器 → 新鲜度、稳定计时和不可变快照；由过期边界、重新计时及迟到样本场景覆盖。",
+      "复测与放行存储 → 取样独立性、唯一签发和单次消费；由复测及并发消费场景覆盖。",
+      "HTTP 与前端接口 → 错误契约、事件续读和页面集成；由 HTTP 契约场景覆盖。"
+    ],
+    "business_flows": [
+      "批次建档：选择已发布的工艺配方，登记载入古籍数量、纸张类别和传感器标定版本；预检开始后版本冻结。",
+      "采样归集：设备按批次、来源序号、采样窗口和幂等键提交整数定标读数；服务去重、检查序号单调性，并在窗口完整后执行判定。",
+      "阶段推进：完整且新鲜的证据持续满足当前阶段的压力、温湿度、浓度和泵状态要求后，锁定快照并原子推进；证据越界则暂停，严重越界则隔离。",
+      "暂停恢复：操作者提交原因确认，随后连续恢复窗口达到配方要求时，从最近检查点继续；隔离状态只能结束当前批次。",
+      "复测放行：排空完成后录入多个不同取样点的纸张表面酸碱度复测值；全部合格并保持舱内安全条件后生成只能消费一次的放行凭证。",
+      "重启续作：服务从数据库恢复当前阶段、证据快照、稳定时长、动作幂等结果和放行消费状态，避免重复推进或重复放行。"
+    ],
+    "data_model": [
+      "ProcessRecipe：版本、阶段顺序、各量值范围、严重越界范围、新鲜度、稳定时长、复测范围和取样点数量。",
+      "Calibration：设备来源、版本、比例分子与分母、偏移、输入范围及启用状态。",
+      "TreatmentBatch：批次标识、资料类别、载入数量、冻结版本、当前阶段、检查点、乐观版本和终局结果。",
+      "SensorSample 与 SampleWindow：来源序号、窗口号、采样时间、整数原值、幂等键、完整位图、聚合版本和判定结果。",
+      "EvidenceSnapshot 与 Transition：规范化证据、摘要哈希、稳定起点、前后状态、原因码、关联窗口和发生时间。",
+      "RetestReading 与 ReleaseCertificate：取样点、复测值、录入时间、凭证摘要、签发时间、消费时间及消费幂等键。"
+    ],
+    "domain_rules": [
+      "批次开始预检后，配方版本和各传感器标定版本不可修改；未知、停用或不完整版本不能启动。",
+      "温度、湿度、压力、浓度和酸碱度均以带单位的 int64 定标量处理；标定乘除、差值和累计时长必须检测溢出并采用配方规定的舍入方式。",
+      "判定窗口必须包含配方要求的全部来源；样本时间晚于注入时钟或年龄严格超过新鲜度上限时无效。",
+      "来源序号必须递增；相同幂等键和相同载荷返回原结果，相同键不同载荷稳定失败。窗口聚合采用乐观版本，竞争提交只能有一个获胜。",
+      "阶段推进要求条件连续满足规定时长。期间任一窗口缺失、过期或越界即重新计时；严重越界直接隔离且不可恢复。",
+      "每次成功推进必须在同一事务中写入状态迁移和证据快照。快照锁定后，迟到样本可保存但不得改变该次迁移的摘要。",
+      "复测必须覆盖配方规定数量的不同取样点，所有值均落在闭区间内；重复取样点不能补足数量。",
+      "每个完成复测的批次至多生成一份放行凭证，且只能成功消费一次；首个终局结果不可被迟到请求改写。"
+    ],
+    "interfaces": [
+      "POST /api/v1/batches：以资料信息、配方版本和标定版本创建批次。",
+      "POST /api/v1/batches/{id}/samples：提交带来源序号、窗口号、采样时间、整数值、幂等键和期望版本的样本。",
+      "POST /api/v1/batches/{id}/advance：按当前持久证据尝试推进阶段，返回状态、快照摘要或稳定错误码。",
+      "POST /api/v1/batches/{id}/resume：确认暂停原因并开启新的连续稳定检查。",
+      "POST /api/v1/batches/{id}/retests：提交具名取样点的复测读数；POST /api/v1/batches/{id}/release 原子签发或幂等读取凭证。",
+      "POST /api/v1/certificates/{id}/consume：一次性消费放行凭证；GET /api/v1/batches/{id} 与 GET /api/v1/batches/{id}/events 返回状态详情及可续读事件。",
+      "GET /：返回可构建的前端页面，页面通过上述接口提交样本、推进工艺、录入复测并展示证据和故障原因。"
+    ],
+    "failure_boundaries": [
+      "HTTP 边界将样本过期、来源缺失、量值越界、版本冲突、非法迁移、复测不足和凭证已消费映射为固定状态码、错误码及字段。",
+      "样本聚合、快照锁定、阶段迁移和凭证消费分别由明确事务保护；忙锁、唯一约束或故障注入失败时不得留下部分写入。",
+      "并发推进依靠批次乐观版本和阶段快照唯一约束仲裁，落败请求读取已提交结果，不得创建重复迁移。",
+      "稳定时长仅由注入时钟和持久化时间基准计算；重启、后台扫描与显式推进必须使用相同规则。",
+      "事件传输和页面断线不得阻塞工艺事务；客户端依据持久事件序号补读。",
+      "存储层提供提交样本后、锁定快照前、迁移提交前和消费凭证前的限定故障注入点。"
+    ],
+    "test_scenarios": [
+      "温湿度恰处闭区间端点时通过，偏离一个定标单位时暂停。",
+      "标定换算验证规定舍入、输入上下界以及乘加溢出错误。",
+      "样本年龄等于新鲜度上限时有效，伪时钟再推进一个单位后失效。",
+      "相同幂等请求返回原窗口版本，同键不同载荷及倒退序号被拒绝。",
+      "多个 goroutine 经屏障竞争补齐窗口，仅符合期望版本者提交成功。",
+      "稳定期内连续合格才能推进；中途湿度越界后恢复时从零重新计时。",
+      "药剂浓度进入严重越界范围后批次隔离，恢复读数不能改变终局。",
+      "阶段推进后提交更高序号的迟到样本，已锁定快照及摘要逐字节不变。",
+      "重复取样点不计入复测数量，端点值合格，越界一个单位拒绝放行。",
+      "并发签发只产生一个凭证；并发消费只有一个成功，相同获胜键可幂等重放。",
+      "在快照和消费事务提交前注入错误，重启数据库后验证无部分写入且可安全重试。",
+      "HTTP 测试断言固定错误结构、事件序号续读和首页构建产物确实调用后端接口。"
+    ],
+    "acceptance": [
+      "交付可编译运行的 Go Web 服务和连接真实 API 的前端；生产 Go 文件不少于 20 个、至少 4 个业务包，有效生产 Go 代码为 2000—3000 行且目标约 2500 行。",
+      "所有工艺量值使用 int64 定标；边界、舍入、溢出、版本冻结及样本新鲜度行为可确定性验证。",
+      "样本序号、幂等键、窗口完整度和乐观版本均持久化；并发竞争不会产生重复样本结果或重复阶段迁移。",
+      "状态机严格执行阶段顺序、暂停恢复检查点和隔离终局，连续稳定时长由伪时钟测试且无需真实等待。",
+      "阶段快照锁定后，迟到样本不得改变其规范化内容、摘要或关联迁移。",
+      "复测取样点和数值全部合格后方可签发凭证；并发签发与消费均最多成功一次。",
+      "在关键事务点注入失败并重启临时 SQLite 后，批次阶段、稳定基准、快照和凭证消费状态保持一致。",
+      "至少提供 4 个公开测试文件和 12 个公开测试，覆盖边界量值、过期窗口、幂等重放、并发提交、暂停恢复、隔离、复测、一次性消费、事件续读和重启恢复；Docker 可确定性构建 amd64 与 arm64 镜像。"
+    ],
+    "uniqueness": "项目把古籍脱酸过程中的多阶段环境联锁、连续稳定窗口、不可变工艺证据、独立取样复测和一次性放行凭证组成单一闭环。其核心难点来自纸质文献保护中对药剂浓度、湿度回弹、阶段检查点和重启续作的一致性要求。"
+  },
+  "main": {
+    "branch": "main",
+    "commit": "73288025ac30668275561104f634a0d948d41d78"
+  },
+  "bugs": [
+    {
+      "bugIndex": 1,
+      "bugSource": "natural",
+      "branch": "bug1_green",
+      "aliasBranch": "BUG_BASE1",
+      "commit": "c3831ee33f8e739cb2c9c7e2253c82c929ab8ea7",
+      "userQueryReview": "confirmed",
+      "discovery": {
+        "found": true,
+        "reason": "该缺陷可从文档公开的 samples 与 advance 工作流稳定触发，会绕过严重越界的不可恢复隔离规则并错误持久化下一阶段，自评 5/5。现有测试只覆盖“严重窗口后立即推进”，没有覆盖严重窗口被后续合格窗口覆盖后再推进，也未要求相反结果。",
+        "bug_id": "api-orchestration-001",
+        "title": "推进服务只检查最新完整窗口，导致中间严重越界被跳过",
+        "task_subtype": "业务逻辑修复",
+        "bug_category": "other",
+        "user_query": "脱酸批次在预检连续稳定计时期间依次上报窗口 1 合格、窗口 2 药剂浓度 200001 ppm 严重越界、窗口 3 恢复合格，操作者只在窗口 1 和窗口 3 后调用推进。第二次推进竟成功进入 replacement，没有进入 quarantined。请确保所有已持久化完整窗口都参与连续稳定和严重越界判定，不能被更新窗口覆盖跳过。",
+        "target_files": [
+          "internal/service/actions.go",
+          "internal/storage/sqlite_samples.go",
+          "internal/process/evaluator.go",
+          "internal/httpapi/handler.go"
+        ],
+        "symbols": [
+          "(*Service).Advance",
+          "(*Service).assess",
+          "Repository.LatestCompleteWindow",
+          "(*SQLiteRepository).LatestCompleteWindow",
+          "(*Evaluator).Evaluate",
+          "(*api).advance"
+        ],
+        "failure_mechanism": "根因位于 `(*Service).assess`：每次推进只调用 `LatestCompleteWindow` 取得编号最大的完整窗口，没有记录或遍历自上次判定以来尚未处理的完整窗口。窗口 2 的严重浓度已经持久化，但窗口 3 到达后成为唯一送入 `Evaluator.Evaluate` 的证据；批次原有 `StableSince` 又未被窗口 2 清除，因此累计五秒后评估结果为 satisfied，`Advance` 随即提交从 precheck 到 replacement 的迁移。正因为中间严重越界没有进入状态机，公开 advance 接口才返回成功而不是将批次隔离。",
+        "reproduction_evidence": "通过仓库外临时 overlay 构造公开服务调用序列：窗口 1 合格并调用 Advance 启动稳定计时；伪时钟前进两秒后提交窗口 2，其中 concentration=200001；再前进三秒并提交合格窗口 3，随后调用 Advance。复现测试通过并记录“window 2 breached severe concentration, but latest window 3 advanced batch to replacement”，数据库中的批次阶段也确认为 replacement。定向运行现有 TestPauseResumeThenSevereIsolation、TestStaleEvidencePersistsStabilityReset 均通过，说明它们没有覆盖该输入序列。",
+        "success_criteria": "推进边界必须按持久化顺序处理上次判定后出现的全部完整窗口；任一严重越界都应原子地使批次进入 quarantined，普通越界或证据中断应重置连续稳定基准，后续合格窗口不得抹去这些结果。同时保留样本幂等重放、窗口乐观版本、成功迁移快照不可变以及迁移后迟到样本不改写既有快照的行为。",
+        "runtime_mechanisms": [
+          "state_machine_transition",
+          "cross_layer_data_flow",
+          "error_propagation_or_partial_failure"
+        ],
+        "affected_layers": [
+          "command_or_api",
+          "service_or_orchestration",
+          "domain_state_machine",
+          "persistence_or_transaction",
+          "external_observable_behavior"
+        ],
+        "state_or_resource_impact": "批次的持久 Stage 被错误写成 replacement，而按严重安全范围应为不可恢复的 quarantined；同时锁定的是窗口 3 的合格快照，已持久化的窗口 2 严重越界没有对应隔离迁移或终局原因。",
+        "difficulty_evidence": "第一环是 samples 接口把多个完整窗口分别持久化，但提交样本本身不驱动状态判定；第二环是服务层只选最大窗口并沿用早先的 StableSince，使中间窗口无法传播到 Evaluator；第三环是 satisfied 结果经 Machine 和 CommitState 形成持久迁移，最终由 advance 接口返回成功。定位和验证必须串联多次公开请求、窗口选择策略、持久稳定基准、证据评估及状态事务，单看任一局部分支都会认为严重范围或隔离逻辑已经存在。"
+      },
+      "injectionValidation": {}
+    },
+    {
+      "bugIndex": 2,
+      "bugSource": "natural",
+      "branch": "bug2_green",
+      "aliasBranch": "BUG_BASE2",
+      "commit": "c3831ee33f8e739cb2c9c7e2253c82c929ab8ea7",
+      "userQueryReview": "confirmed",
+      "discovery": {
+        "found": true,
+        "reason": "自评 5/5。该缺陷由真实的并发晚到窗口触发，确定性复现能观察到隔离状态与 nil 错误同时返回；现有测试分别覆盖普通推进、晚到样本和隔离，但没有覆盖旧推进与安全迁移竞争时的重放语义。",
+        "bug_id": "protocol-recovery-001",
+        "title": "旧推进请求把并发隔离结果重放成成功响应",
+        "task_subtype": "业务逻辑修复",
+        "bug_category": "error",
+        "user_query": "古籍脱酸批次处于连续稳定期时，一个较早的推进请求仍在执行；随后新的完整采样窗口报告药剂浓度严重越界并将批次隔离。较早请求最终却返回 HTTP 200，响应中的批次状态已经是 quarantined，而不是返回 batch_quarantined。请修复这种并发晚到窗口下的错误响应。",
+        "target_files": [
+          "internal/service/actions.go",
+          "internal/httpapi/handler.go"
+        ],
+        "symbols": [
+          "Service.advanceSatisfied",
+          "Service.Advance",
+          "api.advance",
+          "Repository.CommitState"
+        ],
+        "failure_mechanism": "Service.advanceSatisfied 在 CommitState 返回 version_conflict 后，只检查重新读取的 winner.Stage 是否不同于旧阶段，满足条件便直接返回 AdvanceResult 和 nil。若晚到的严重越界窗口已由另一个 Advance 提交 quarantined，旧的满足请求会把该安全迁移误当成等价的推进赢家；api.advance 因收到 nil 错误而写出 HTTP 200，所以调用方看见隔离状态却收不到 batch_quarantined。",
+        "reproduction_evidence": "通过只读 -overlay 临时测试，在旧请求读取合格窗口后设置屏障，再提交浓度 200001 的新完整窗口并由第二个 Advance 提交隔离，最后释放旧请求。测试稳定输出“stale satisfied request returned nil error while winner stage=quarantined”。定向检查 TestAdvanceLocksSnapshotAgainstLateSamples 和 TestPauseResumeThenSevereIsolation，未发现要求该交错返回成功的断言。",
+        "success_criteria": "当并发赢家确实完成同一阶段的正常前进时，落败的等价推进仍可读取并返回赢家结果；当赢家进入 paused、quarantined 或其他非等价状态时，旧请求必须保留对应安全错误或明确冲突，HTTP 边界不得返回 2xx。批次版本、唯一迁移和快照原子性应保持不变。",
+        "runtime_mechanisms": [
+          "concurrency_race",
+          "state_machine_transition",
+          "persistence_recovery_or_replay",
+          "error_propagation_or_partial_failure",
+          "cross_layer_data_flow"
+        ],
+        "affected_layers": [
+          "command_or_api",
+          "service_or_orchestration",
+          "domain_state_machine",
+          "persistence_or_transaction",
+          "recovery_or_replay",
+          "external_observable_behavior"
+        ],
+        "state_or_resource_impact": "SQLite 中的批次仍正确处于 quarantined，但该推进命令的终局结果和 HTTP 状态错误；依赖状态码的控制调用方可能把安全隔离当成成功推进，继续安排本应禁止的后续动作。",
+        "difficulty_evidence": "第一环，旧 Advance 使用版本 v 和旧合格窗口生成推进提交；第二环，晚到完整窗口使另一个 Advance 先以同一版本提交隔离，旧提交随后发生乐观冲突；第三环，冲突恢复分支仅比较阶段是否变化并丢失安全错误，最终由 HTTP 层传播成 200。定位和验证必须协调采样窗口选择、批次版本竞争、状态机迁移及 HTTP 错误映射，不能只阅读单个条件分支。"
+      },
+      "injectionValidation": {}
+    },
+    {
+      "bugIndex": 3,
+      "bugSource": "natural",
+      "branch": "bug3_green",
+      "aliasBranch": "BUG_BASE3",
+      "commit": "318815b40b47f399102064fc59bd8a7e9e441f0b",
+      "userQueryReview": "confirmed",
+      "discovery": {
+        "found": true,
+        "reason": "自评 5/5。生产页面代码在模拟“服务端已提交、响应断开”的运行时场景中稳定产生两个不同幂等键，并在原样重试时得到 sequence_conflict；存储公开测试明确证明保留同一键本可返回 Replayed，因此不是预期行为。",
+        "bug_id": "protocol-recovery-002",
+        "title": "样本响应丢失后页面重试无法复用幂等结果",
+        "task_subtype": "运行时异常 / 稳定性修复",
+        "bug_category": "other",
+        "user_query": "操作页面提交传感器样本后，服务端已经完成落库，但浏览器在收到回执前断线。操作者保持原表单内容再次提交时，接口返回 sequence_conflict，无法取得第一次提交的 Replayed 回执。请让同一次样本操作在响应丢失后能够安全续作。",
+        "target_files": [
+          "web/src/app.js",
+          "internal/httpapi/ui/app.js",
+          "internal/storage/sqlite_samples.go"
+        ],
+        "symbols": [
+          "sample-form submit listener",
+          "request",
+          "SQLiteRepository.SubmitSample",
+          "sampleByIdempotencyTx"
+        ],
+        "failure_mechanism": "sample-form 的提交监听器在每次点击时都调用 crypto.randomUUID，且客户端没有保存尚未确认的载荷与幂等键。第一次请求若已由 SQLiteRepository.SubmitSample 提交，但 fetch 在响应到达前失败，catch 只显示错误并遗失该次尝试；操作者原样重试会携带新键，使 sampleByIdempotencyTx 无法命中已持久化回执，随后来源序号检查返回 sequence_conflict，因此公开页面无法执行后端已经支持的安全重放。",
+        "reproduction_evidence": "使用 Node 加载真实 internal/httpapi/ui/app.js，并以 fetch 桩模拟第一次样本已提交后连接丢失、第二次按后端规则检查序号。实际输出显示两次请求键不同，首次显示“response connection lost after commit”，原样重试显示“sequence_conflict · sequence: source sequence must strictly increase”。TestSampleIdempotencyReplayAndConflict 同时确认相同键与相同载荷本会返回 Replayed；前端公开测试只检查页面调用真实接口，没有要求每次点击生成新键。",
+        "success_criteria": "同一逻辑样本在响应未知、断线或超时后重试时必须复用原载荷和幂等键，并取得已提交的 Replayed 回执；明确成功、明确冲突或用户开始新的逻辑样本后，客户端才应结束旧尝试并生成新键。首次提交、不同载荷冲突、序号单调性及后端事务行为必须保持。",
+        "runtime_mechanisms": [
+          "idempotency_or_duplicate_delivery",
+          "protocol_or_stream_integrity",
+          "error_propagation_or_partial_failure",
+          "cross_layer_data_flow",
+          "persistence_recovery_or_replay"
+        ],
+        "affected_layers": [
+          "command_or_api",
+          "service_or_orchestration",
+          "persistence_or_transaction",
+          "recovery_or_replay",
+          "transport_or_protocol",
+          "caller_owned_memory",
+          "external_observable_behavior"
+        ],
+        "state_or_resource_impact": "samples 表和对应 sample.accepted 事件已经提交，但浏览器中用于关联该命令的待确认状态被丢失；客户端无法恢复已成功的窗口版本，并停留在 sequence_conflict，后续窗口版本和采样操作也可能被阻断。",
+        "difficulty_evidence": "第一环，客户端为一次提交生成键并发送请求；第二环，事务已提交样本与事件，但响应断开使浏览器只得到网络失败，待确认键没有保留；第三环，人工重试生成新键，跨过幂等回放分支并落入持久序号冲突，最终页面无法续作。验证需要同时运行真实页面逻辑、模拟提交后的传输失败，并结合存储层的键回放顺序，不能由一个本地错误分支单独判断。"
+      },
+      "injectionValidation": {}
+    },
+    {
+      "bugIndex": 4,
+      "bugSource": "natural",
+      "branch": "bug4_green",
+      "aliasBranch": "BUG_BASE4",
+      "commit": "318815b40b47f399102064fc59bd8a7e9e441f0b",
+      "userQueryReview": "confirmed",
+      "discovery": {
+        "found": true,
+        "reason": "该缺陷破坏放行凭证与复测依据之间的原子终局，并允许公开可达的并发请求在 released 状态后继续改写持久证据。确定性调度复现显示两个请求都成功，且事件顺序明确记录了放行后的复测写入；现有测试仅覆盖顺序复测放行和证书消费，不要求这种并发写入成功。",
+        "bug_id": "state-persistence-002",
+        "title": "并发复测可在放行终局后改写凭证依据",
+        "task_subtype": "数据正确性 / 数据修复",
+        "bug_category": "concurrency",
+        "user_query": "批次处于 retest 时，一个把 A 点从 7000 更新为 8000 的复测请求已通过阶段校验但尚未落库，同时另一个 POST /api/v1/batches/{id}/release 完成凭证签发；随后前一个请求仍返回成功，released 批次的 A 点被改为 8000，事件中也出现 release.issued 之后的 retests.recorded。请保证放行凭证及其复测依据形成不可改写的原子终局。",
+        "target_files": [
+          "internal/storage/sqlite_release.go",
+          "internal/service/release.go"
+        ],
+        "symbols": [
+          "(*SQLiteRepository).AddRetests",
+          "(*SQLiteRepository).CommitRelease",
+          "(*Service).AddRetests",
+          "(*Service).Release"
+        ],
+        "failure_mechanism": "`(*Service).AddRetests` 在事务外读取并校验 retest 阶段，而 `(*SQLiteRepository).AddRetests` 开启事务后只确认批次存在，既不校验当前阶段或批次版本，也不让复测变更参与乐观版本。与此同时，`(*SQLiteRepository).CommitRelease` 原子更新批次与凭证却没有锁定或校验复测集合；因此已通过前置校验的复测事务可以在放行提交后继续覆盖 retests 表并追加事件，导致凭证摘要对应旧读数，而终局数据库保存新读数。",
+        "reproduction_evidence": "确定性复现先保存 A=7000、B=7600、C=8500，然后让 A=8000 的公开 AddRetests 调用停在仓储入口，期间执行 Release，再放行复测事务。实际结果为放行和复测均 `err=<nil>`，批次为 `released`，A 最终为 8000，相关事件顺序为 `[retests.recorded release.issued retests.recorded]`。定向搜索确认 `TestRetestReleaseAndSingleConsumption` 只测试顺序调用，SQLite 测试只覆盖消费故障和窗口竞争，没有同一公开输入下要求放行后复测改写成功的反向预期。",
+        "success_criteria": "放行事务必须基于一个不可并发改写的复测集合；与放行竞争且未先提交的复测请求应稳定失败或使放行按新版本重试，released 之后不得更新复测行或追加成功复测事件。retest 阶段内正常的具名点覆盖、复测范围校验、放行幂等读取、唯一凭证和单次消费语义必须保留。",
+        "runtime_mechanisms": [
+          "concurrency_race",
+          "transaction_atomicity",
+          "state_machine_transition",
+          "cross_layer_data_flow"
+        ],
+        "affected_layers": [
+          "command_or_api",
+          "service_or_orchestration",
+          "domain_state_machine",
+          "persistence_or_transaction",
+          "external_observable_behavior"
+        ],
+        "state_or_resource_impact": "retets 表中的放行证据、`ReleaseCertificate.Digest` 所代表的读数集合以及 events 表的终局事件顺序互相不一致；终局批次虽然保持 released，但其签发依据已被迟到事务改写。",
+        "difficulty_evidence": "三段因果链为：服务层阶段检查与仓储事务分离，使复测请求持有过期授权；放行事务在其间提交批次终局和证书，却未版本化复测集合；迟到复测事务随后成功覆盖证据并通过 API 返回成功。验证需要控制两个事务的交错，并联合检查批次、复测行、凭证摘要来源和事件顺序，远超过阅读单个 stage 判断。"
+      },
+      "injectionValidation": {}
+    },
+    {
+      "bugIndex": 5,
+      "bugSource": "natural",
+      "branch": "bug5_green",
+      "aliasBranch": "BUG_BASE5",
+      "commit": "318815b40b47f399102064fc59bd8a7e9e441f0b",
+      "userQueryReview": "confirmed",
+      "discovery": {
+        "found": true,
+        "reason": "按审查维度自评 5/5：缺陷位于可执行服务的关停生命周期，SIGTERM 路径公开可达，跨 goroutine、HTTP server、服务层和数据库资源稳定复现，并会直接中断已接收的业务请求。",
+        "bug_id": "concurrency-resources-001",
+        "title": "优雅关停未等待活跃请求便退出并关闭存储",
+        "task_subtype": "运行时异常 / 稳定性修复",
+        "bug_category": "concurrency",
+        "user_query": "脱酸舱正在接收传感器样本或推进批次时发送 SIGTERM，已经进入服务端处理的请求仍会被中断，客户端可能收到连接断开或 HTTP 500，而不是在 10 秒关停窗口内完成。请让服务停止接收新请求后正确排空在途请求，并保持现有 API 与持久化行为不变。",
+        "target_files": [
+          "cmd/server/main.go",
+          "internal/service/service.go",
+          "internal/storage/sqlite.go",
+          "internal/httpapi/handler.go"
+        ],
+        "symbols": [
+          "main.main",
+          "http.Server.Shutdown",
+          "service.(*Service).Close",
+          "storage.(*SQLiteRepository).Close",
+          "httpapi.(*api).getBatch"
+        ],
+        "failure_mechanism": "在 main.main 中，信号处理 goroutine 调用 server.Shutdown 后，主 goroutine没有等待该调用完成。Shutdown 首先关闭 listener，使 ListenAndServe 立即返回；main 随即执行延迟的 application.Close 并结束进程，而活跃 handler 仍可能等待请求体或尚未开始下一次数据库操作。因此共享 SQLite 句柄会在请求排空前关闭，或者进程直接终止 handler，最终导致公开 API 的在途响应出现 HTTP 500 或连接中断。",
+        "reproduction_evidence": "在仓库外临时副本加入基于 net.Pipe 的审计测试：先让 GET /api/v1/batches/{id} 的 handler 进入并阻塞，再调用 Shutdown。测试观察到 Serve 在 handler 返回前已经得到 http.ErrServerClosed；随后按 main 当前顺序调用 application.Close，放行 handler 后请求稳定返回 HTTP 500，而 Shutdown 此时才完成。仓库测试中没有 main 关停测试，也没有测试要求 SIGTERM 中断已接收请求。",
+        "success_criteria": "收到 SIGTERM 后立即停止接受新连接，但 main 必须等待 Shutdown 完成或明确达到 10 秒上限后，才能关闭 Service、SQLite 句柄并退出；期限内完成的样本提交、阶段推进和查询应返回原有成功或领域错误结果。正常启动、无活跃请求的快速关停、既有 HTTP 状态映射以及事务原子性均应保留。",
+        "runtime_mechanisms": [
+          "concurrency_race",
+          "context_cancellation",
+          "timeout_or_background_lifecycle",
+          "resource_lifecycle",
+          "error_propagation_or_partial_failure"
+        ],
+        "affected_layers": [
+          "command_or_api",
+          "service_or_orchestration",
+          "persistence_or_transaction",
+          "concurrency_or_scheduler",
+          "resource_lifecycle",
+          "external_observable_behavior"
+        ],
+        "state_or_resource_impact": "尚未排空的 HTTP handler goroutine 与其连接仍处于活跃状态时，共享 sql.DB 已被关闭或进程已经退出；客户端可能失去已经提交事务的响应，也可能在尚未执行数据库操作时收到内部错误，从而无法确定请求是否需要安全重试。",
+        "difficulty_evidence": "第一环，信号 goroutine 在 main.main 内异步执行 Shutdown；第二环，net/http 在 listener 关闭时让 ListenAndServe 立即返回，但 Shutdown 仍等待活跃连接；第三环，主 goroutine因此执行 Service.Close 并退出，使 handler 的数据库访问或响应传输失败。定位与验证必须联合分析两个 goroutine 的先后关系、net/http 的关停语义、Service 到 SQLite 的资源传递以及公开 HTTP 错误边界，不能只阅读某一个错误分支。"
+      },
+      "injectionValidation": {}
+    },
+    {
+      "bugIndex": 6,
+      "bugSource": "natural",
+      "branch": "bug6_green",
+      "aliasBranch": "BUG_BASE6",
+      "commit": "9639dadce355dcc00a9a13432e1cde3984ef7ac1",
+      "userQueryReview": "confirmed",
+      "discovery": {
+        "found": true,
+        "reason": "按审查维度自评 4/5：公开 POST 接口可由普通慢客户端稳定触发，缺失的请求体期限会长期占用连接和 goroutine；复现直接检查了 net/http 应用到生产配置后的真实 read deadline。",
+        "bug_id": "concurrency-resources-002",
+        "title": "请求体没有读取期限导致慢客户端永久占用处理资源",
+        "task_subtype": "运行时异常 / 稳定性修复",
+        "bug_category": "other",
+        "user_query": "设备向 POST /api/v1/batches 或样本提交接口声明请求体长度后，如果只发送部分 JSON 并停住，服务端连接和处理任务会一直不结束。多个这类连接会持续占用资源，并妨碍服务关停。请为请求体读取设置合理期限，同时保持正常的 1 MiB 以内 JSON 请求可用。",
+        "target_files": [
+          "cmd/server/main.go",
+          "internal/httpapi/handler.go"
+        ],
+        "symbols": [
+          "main.main",
+          "httpapi.decodeJSON",
+          "http.MaxBytesReader"
+        ],
+        "failure_mechanism": "main.main 创建 http.Server 时只设置 ReadHeaderTimeout 和 IdleTimeout，没有设置 ReadTimeout，也没有在 handler 中为请求体建立读取期限。net/http 读完请求头后会把连接的读取截止时间重置为零；随后 decodeJSON 在 json.Decoder.Decode 中等待未完成的 body。http.MaxBytesReader 只限制总字节数而不限制传输时间，因此慢客户端可以无限期保留连接和 handler goroutine，最终造成公开 POST 接口资源耗尽并拖住 Shutdown。",
+        "reproduction_evidence": "在仓库外临时副本使用 net.Pipe 和生产相同的 Server 超时配置，向 POST /api/v1/batches 写入完整请求头、Content-Length: 128 及一个左花括号后停止。handler 已进入 decodeJSON，包装连接记录到当前 read deadline 为零；继续等待 50 毫秒仍无响应，只有主动关闭对端才释放 handler。针对该端点的现有 HTTP 测试均发送完整请求体，没有测试要求部分请求体无限等待。",
+        "success_criteria": "所有需要读取 JSON body 的公开 POST 接口都应在有限时间内终止过慢或停滞的上传，并及时释放连接与 handler goroutine；正常速率、大小不超过现有 1 MiB 限制的请求继续得到原有响应，已有 ReadHeaderTimeout、IdleTimeout、JSON 字段校验和错误结构保持兼容。",
+        "runtime_mechanisms": [
+          "timeout_or_background_lifecycle",
+          "resource_lifecycle",
+          "protocol_or_stream_integrity"
+        ],
+        "affected_layers": [
+          "command_or_api",
+          "concurrency_or_scheduler",
+          "transport_or_protocol",
+          "resource_lifecycle",
+          "external_observable_behavior"
+        ],
+        "state_or_resource_impact": "每个停滞请求会长期占用一个 HTTP 连接、一个 handler goroutine、请求体读取状态和 JSON decoder；连接数量增长后会消耗文件描述符与调度资源，并让优雅关停持续等待这些永不完成的活跃请求。",
+        "difficulty_evidence": "第一环，Server 配置使请求头完成后读取截止时间变为零；第二环，部分 body 沿 HTTP 连接进入 decodeJSON，并在 Decoder.Decode 内持续阻塞；第三环，活跃连接和 goroutine不能回收，累积后影响所有公开 API 及关停过程。确认缺陷需要把 main 的服务器配置、net/http 的期限重置规则、MaxBytesReader 的容量语义和 handler 的流式解码路径连接起来，并通过连接级观测验证，不能从单个 Decode 返回分支得出结论。"
+      },
+      "injectionValidation": {}
+    },
+    {
+      "bugIndex": 7,
+      "bugSource": "natural",
+      "branch": "bug7_green",
+      "aliasBranch": "BUG_BASE7",
+      "commit": "9639dadce355dcc00a9a13432e1cde3984ef7ac1",
+      "userQueryReview": "confirmed",
+      "discovery": {
+        "found": true,
+        "reason": "自评 4/5。生产页面与 Go API 对同一批 int64 字段采用不兼容的数值表示，Node 可直接复现静默舍入；公开测试只覆盖 Go 侧 int64 和较小的 HTTP 数值，没有要求相反的浏览器舍入行为。",
+        "bug_id": "protocol-recovery-003",
+        "title": "浏览器 JSON 边界静默舍入 int64 采样标识",
+        "task_subtype": "数据正确性 / 数据修复",
+        "bug_category": "other",
+        "user_query": "在古籍脱酸操作台把传感器来源序号和窗口号录为 9007199254740993，提交后的持久化样本却显示 9007199254740992；较大的版本号从响应回填时也会发生相同变化。后端字段定义为 int64，请保证页面经过 JSON API 传递这些整数时不会被静默改写。",
+        "target_files": [
+          "web/src/app.js",
+          "internal/httpapi/ui/app.js",
+          "internal/httpapi/requests.go"
+        ],
+        "symbols": [
+          "sample-form submit listener",
+          "request",
+          "submitSampleRequest"
+        ],
+        "failure_mechanism": "sample-form 提交监听器先用 JavaScript Number 转换 sequence、window、raw_value 和 expected_version，再交给 JSON.stringify；request 又用 response.json 解析 Go 返回的 int64。超过 Number.MAX_SAFE_INTEGER 的整数会在客户端内存中先被静默舍入，Go 的 submitSampleRequest 随后把已经改变的 JSON 数字正常解码为 int64，持久层因此保存错误序号或窗口号，这就是用户输入 9007199254740993 后观察到 9007199254740992 的原因。",
+        "reproduction_evidence": "直接按生产代码使用的 Number、JSON.stringify 和 JSON.parse 路径执行 Node 命令，输入 9007199254740993 后，线上载荷中的 sequence、window、raw_value、expected_version 均变为 9007199254740992，响应中的 window_version 也解析为 9007199254740992。定向搜索 handler、service、storage 公开测试，仅发现小整数场景及 Go 领域层的 math.MaxInt64 溢出测试，没有浏览器至 JSON 边界的大整数断言。",
+        "success_criteria": "页面必须对 API 支持范围内的 int64 值进行精确往返，或在发送前明确拒绝无法精确表示的输入，绝不能静默舍入；响应中的版本、序号和事件游标也必须保持精度。现有安全整数范围内的表单体验、Go 侧整数校验、序号单调性和窗口乐观版本行为应继续成立。",
+        "runtime_mechanisms": [
+          "numeric_overflow_or_precision",
+          "protocol_or_stream_integrity",
+          "cross_layer_data_flow"
+        ],
+        "affected_layers": [
+          "command_or_api",
+          "persistence_or_transaction",
+          "transport_or_protocol",
+          "caller_owned_memory",
+          "external_observable_behavior"
+        ],
+        "state_or_resource_impact": "浏览器保存的表单值和回执版本首先失真，随后 samples 表中的 sequence、window_number 或相关命令版本可能写成相邻整数；这会改变来源排序、幂等判断、窗口归集以及事件或快照所引用的窗口标识。",
+        "difficulty_evidence": "第一环，HTML 表单提供十进制文本，但客户端 Number 转换在发包前丢失低位；第二环，JSON 数字仍是合法语法，Go 解码与 SQLite 写入均成功，错误不会通过普通校验暴露；第三环，后续序号比较、窗口版本回填和事件展示沿用该错误整数并表现为冲突或错误归集。定位必须跨越浏览器数值模型、JSON 编解码、Go int64 合约和持久化用途；由于 BigInt 不能直接由 JSON.stringify 编码，修复也不能只替换一个局部转换。"
+      },
+      "injectionValidation": {}
+    },
+    {
+      "bugIndex": 8,
+      "bugSource": "natural",
+      "branch": "bug8_green",
+      "aliasBranch": "BUG_BASE8",
+      "commit": "9639dadce355dcc00a9a13432e1cde3984ef7ac1",
+      "userQueryReview": "confirmed",
+      "discovery": {
+        "found": true,
+        "reason": "该缺陷使重启恢复出的计时状态在系统时钟回拨后形成长期不可推进状态，属于持久时间基准与领域状态机的跨重启一致性问题。真实关闭并重开 SQLite 后可稳定复现；现有恢复测试只验证相同时钟下原值保留，没有要求在回拨场景沿用未来基准。",
+        "bug_id": "state-persistence-003",
+        "title": "重启时钟回拨后未来稳定基准阻塞阶段推进",
+        "task_subtype": "运行时异常 / 稳定性修复",
+        "bug_category": "other",
+        "user_query": "预检批次已把稳定起点持久化为 10:00，服务重启后系统时钟回拨到 09:00；设备从新时钟提交完整的新鲜安全窗口并持续 5 秒后，POST /api/v1/batches/{id}/advance 仍反复返回 stability_pending，查询批次可见稳定起点仍是未来的 10:00。请修复这种重启后无法重新建立连续稳定期的问题。",
+        "target_files": [
+          "internal/process/evaluator.go",
+          "internal/service/actions.go",
+          "internal/storage/sqlite_batches.go"
+        ],
+        "symbols": [
+          "(*Evaluator).Evaluate",
+          "(*Service).Advance",
+          "scanBatch"
+        ],
+        "failure_mechanism": "`scanBatch` 会原样恢复持久化的未来 `StableSince`，而 `(*Evaluator).Evaluate` 只要该字段非空就直接将其作为 `stableFrom`，没有处理它晚于当前注入时钟的情况；时间相减于是得到负持续时长并返回 pending。随后 `(*Service).Advance` 的 pending 分支只在 `StableSince` 为空时提交新基准，所以每次请求都保留未来时间；因此重启后即使提交了当前时钟下的新鲜窗口并完整等待稳定时长，公开 advance 仍无法推进。",
+        "reproduction_evidence": "复现先在 10:00 建立并持久化稳定基准，关闭 SQLite，随后把注入时钟设为 09:00 并重新打开同一数据库；提交窗口 2 的全部新鲜安全来源，再推进时钟 5 秒。实际输出显示 `restartedNow=09:00:05`、`persistedBaseline=10:00:00`、`stage=precheck`，并返回 `stability_pending`。定向搜索确认 `TestSQLiteRecoversBatchWindowAndEventsAfterRestart` 仅断言基准逐值恢复，伪时钟测试也只向前推进，没有同一输入下明确要求保留未来基准。",
+        "success_criteria": "恢复的 `StableSince` 晚于当前时钟时，系统必须安全重置或重建基准；当前时钟下的新鲜合格证据持续满足完整时长后应能正常推进，并且不得把负时长当作已获得的稳定时间。时钟未回拨时应继续保留跨重启已积累的稳定时长，未来样本、过期样本、暂停恢复和正常快照提交行为不得改变。",
+        "runtime_mechanisms": [
+          "persistence_recovery_or_replay",
+          "state_machine_transition",
+          "timeout_or_background_lifecycle",
+          "cross_layer_data_flow"
+        ],
+        "affected_layers": [
+          "command_or_api",
+          "service_or_orchestration",
+          "domain_state_machine",
+          "persistence_or_transaction",
+          "recovery_or_replay",
+          "external_observable_behavior"
+        ],
+        "state_or_resource_impact": "数据库中的 `batches.stable_since` 成为当前时钟之后的未来基准，批次持续停留在 precheck，无法写入下一阶段迁移和快照，除非墙上时钟重新追上原时间。",
+        "difficulty_evidence": "三段因果链为：重启扫描恢复一个相对新时钟位于未来的持久时间；Evaluator 计算负稳定时长并把它传播为 pending；Advance 因字段非空而拒绝持久化新基准，HTTP 持续返回 425。复现还必须提交回拨时钟下的新窗口以绕过 future-sample 校验，并真实关闭、重开数据库，因此无法从单个时间比较分支直接确认。"
+      },
+      "injectionValidation": {}
+    },
+    {
+      "bugIndex": 9,
+      "bugSource": "injected",
+      "branch": "bug9_green",
+      "aliasBranch": "BUG_BASE9",
+      "commit": "be2a7eba6ceea842580b8cc0595b3e1ed8579230",
+      "userQueryReview": "confirmed",
+      "discovery": {
+        "found": true,
+        "reason": "未修改的 AddRetests 先验证请求中的全部读数，再通过一次 repository.AddRetests 调用原子写入，因此任一读数无效时数据库完全不变。计划在 AddRetests 的验证循环中，于每次 append(accepted, validated) 后立即调用 repository.AddRetests 写入当前单条读数，并删除循环后的批量写入调用。这样前面的合法读数会在后续读数校验失败前独立提交，新增“HTTP 请求整体失败但部分复测数据已经持久化”的行为；该行为当前不存在，相关现有测试只提交全部合法读数。",
+        "bug_id": "bug-009",
+        "title": "复测批量校验失败后遗留部分已提交读数",
+        "task_subtype": "数据正确性 / 数据修复",
+        "bug_category": "error",
+        "user_query": "批次进入复测阶段后，我们一次提交了多个取样点，其中后面的一个读数超出配方范围，接口按预期返回校验失败；但随后只补交其余取样点时，系统竟然直接允许签发放行凭证，像是第一次失败请求里的部分读数被保留了。请修复失败复测请求遗留数据的问题。",
+        "target_files": [
+          "internal/service/release.go"
+        ],
+        "symbols": [
+          "(*Service).AddRetests"
+        ],
+        "failure_mechanism": "在 AddRetests 中把 repository.AddRetests 从“全部读数验证完成后的单次批量提交”移入逐条验证循环，会使已通过校验的前置读数各自在 SQLite 事务中提前提交。后续读数由 RetestValidator 拒绝时，service 只向 HTTP 层传播校验错误，已经提交的前置读数却不会回滚；因此后续成功请求可以与这批隐蔽残留数据合并，错误满足独立取样点数量并导致 Release 签发凭证。",
+        "reproduction_evidence": "通过 POST /api/v1/batches/{id}/retests 向处于 retest 阶段的批次提交两项读数：A 点合法、B 点超出配方范围，观察到请求返回 422。随后只成功提交 B、C 两个合法取样点并调用 POST /api/v1/batches/{id}/release；突变后会返回凭证，因为首次失败请求中的 A 已经持久化，而未修改版本会因有效取样点不足拒绝放行。该场景从公开复测和放行接口观察，无需读取内部表。",
+        "success_criteria": "复测请求必须保持请求级原子性：只有全部读数完成配方校验后才能一起写入；任何一项校验失败时，该请求中的所有取样点、retests.recorded 事件及后续放行资格都不得改变。仍需保留合法批量请求的按取样点覆盖语义、确定性读取顺序以及满足全部独立取样点后正常放行的行为。",
+        "runtime_mechanisms": [
+          "error_propagation_or_partial_failure",
+          "transaction_atomicity",
+          "cross_layer_data_flow"
+        ],
+        "affected_layers": [
+          "command_or_api",
+          "service_or_orchestration",
+          "persistence_or_transaction",
+          "external_observable_behavior"
+        ],
+        "state_or_resource_impact": "失败 HTTP 请求中的前置 RetestReading 会被写入 retests 表，并产生本不应存在的 retests.recorded 事件；这些残留读数参与后续 Release 的数量与范围校验，可能使 TreatmentBatch 错误进入 released 状态并持久化 ReleaseCertificate。",
+        "difficulty_evidence": "第一环，service 的逐条处理把一个请求拆成多个已提交的 SQLite 事务；第二环，后续校验错误只能中止尚未处理的读数，无法撤销先前事务，残留点又会被 Retests 与后来成功请求合并；第三环，Release 跨层读取合并结果并据此签发一次性凭证。定位时需要同时理解请求级校验顺序、存储层事务边界和放行阶段对持久复测集合的重新聚合，单看校验失败分支无法发现数据库已经发生变化。"
+      },
+      "injectionValidation": {
+        "files": [
+          "internal/service/release.go"
+        ],
+        "changedLines": 6,
+        "reviewRequired": false,
+        "reviewReasons": []
+      }
+    },
+    {
+      "bugIndex": 10,
+      "bugSource": "injected",
+      "branch": "bug10_green",
+      "aliasBranch": "BUG_BASE10",
+      "commit": "72290acd5ed18581ae41bbfe888be4cc58c5d088",
+      "userQueryReview": "confirmed",
+      "discovery": {
+        "found": true,
+        "reason": "未修改的 CommitRelease 在事务开始后首先调用 certificateForBatchTx；并发落后者即使携带旧批次版本，也会优先读到获胜事务创建的凭证并以 replayed=true 返回。已删除该事务内的既有凭证查询及重放返回块，保留后续版本检查、唯一证书插入和事务提交逻辑。这样两个已同时完成 service.Release 前置检查的请求中，落后者会因批次版本变化返回 version_conflict，而不是幂等读取唯一凭证；顺序调用仍由 service 对 released 状态的快速路径处理，因此当前顺序重放测试不会覆盖该新故障。生产差异已确认，项目级 go test ./... 检查通过。",
+        "bug_id": "bug-010",
+        "title": "并发放行落后请求丢失幂等凭证重放",
+        "task_subtype": "业务逻辑修复",
+        "bug_category": "concurrency",
+        "user_query": "复测合格且舱内条件稳定后，两个操作端几乎同时点击批次放行，其中一个请求成功，另一个却返回 version_conflict；再次查询批次又能看到已经放行。并发放行应当返回同一份凭证，而不是让落后请求报冲突，请修复这个问题。",
+        "target_files": [
+          "internal/storage/sqlite_release.go"
+        ],
+        "symbols": [
+          "(*SQLiteRepository).CommitRelease"
+        ],
+        "failure_mechanism": "删除 CommitRelease 事务开头通过 certificateForBatchTx 检查既有凭证并返回重放结果的仲裁步骤后，并发请求虽然仍受唯一证书和批次版本约束，却失去了读取获胜结果的路径。首个事务提交证书并推进批次版本，落后事务随后在 current.Version 与 ExpectedVersion 比较处失败；因此该错误沿 repository、Service.Release 和 HTTP 错误映射传播为 version_conflict，而不是返回首个事务已经签发的同一凭证。",
+        "reproduction_evidence": "准备一个处于 retest 阶段、复测点齐全且稳定证据满足要求的批次，以同步屏障让两个 POST /api/v1/batches/{id}/release 请求都完成 service 层前置读取后再进入 CommitRelease。未修改版本中两个响应均为 200，certificate.id 相同，且恰有一个响应标记 replayed；突变后首个响应成功，落后响应返回 409/version_conflict。随后 GET 批次仍显示 released，证明冲突来自并发结果重放丢失而非放行条件不足。",
+        "success_criteria": "同一合格批次的并发放行必须至多创建一份 ReleaseCertificate，并使所有已竞争的等价请求读取该获胜凭证；落后请求不得仅因获胜事务推进了批次版本而返回 version_conflict。需保留真正的批次版本冲突检测、证书唯一约束、released 状态下的顺序幂等读取，以及批次迁移、凭证和 release.issued 事件的事务原子性。",
+        "runtime_mechanisms": [
+          "concurrency_race",
+          "idempotency_or_duplicate_delivery",
+          "transaction_atomicity",
+          "error_propagation_or_partial_failure"
+        ],
+        "affected_layers": [
+          "command_or_api",
+          "service_or_orchestration",
+          "persistence_or_transaction",
+          "concurrency_or_scheduler",
+          "external_observable_behavior"
+        ],
+        "state_or_resource_impact": "持久数据库仍只有一个 released 批次和一份证书，但并发落后请求的应用结果变成 version_conflict，无法取得已提交凭证；这破坏了放行命令的幂等结果状态，使多个操作端对同一终局事务观察到不一致结果。",
+        "difficulty_evidence": "第一环，两个 Release 调用在 service 层读取相同的 retest 批次版本并分别完成证据与复测验证；第二环，SQLite 串行提交使首个事务推进版本并写入唯一凭证，落后事务需要先查询证书才能把竞争失败转换为幂等重放；第三环，缺少该查询后，旧 ExpectedVersion 直接转化为公开的 409/version_conflict。验证必须关联 service 的 released 快速路径、事务内检查顺序和并发调度窗口；顺序调用不会经过同一失败路径，仅阅读版本比较分支也无法判断为何已有凭证本应优先返回。"
+      },
+      "injectionValidation": {
+        "files": [
+          "internal/storage/sqlite_release.go"
+        ],
+        "changedLines": 5,
+        "reviewRequired": false,
+        "reviewReasons": []
+      }
+    }
+  ]
+}
